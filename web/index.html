@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0f17">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="土拨鼠控制台">
+  <meta name="tsubasa-csrf" content="{{CSRF_TOKEN}}">
+  <title>土拨鼠控制台 · Yamabiko WebUI</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=1.0.1">
+  <link rel="apple-touch-icon" href="/assets/icon.svg?v=1.0.1">
+  <link rel="stylesheet" href="/assets/style.css?v=1.0.1">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img src="/assets/icon.svg" alt="" class="brand-icon" width="32" height="32">
+        <div class="brand-text">
+          <div class="brand-title">土拨鼠控制台 <span class="brand-sub">v1.0.1</span></div>
+          <div class="brand-meta">
+            <span id="connDot" class="pulse-dot dot-ok"></span>
+            <span id="connText">正在连接...</span>
+          </div>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="refreshModeBtn" class="chip-btn" type="button" title="切换自动刷新频率">2s</button>
+        <button id="privacyBtn" class="icon-btn" type="button" title="隐藏/显示服务器 IP" aria-label="隐藏/显示服务器 IP" aria-pressed="true">
+          <svg id="privacyIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+          </svg>
+        </button>
+        <button id="themeBtn" class="icon-btn" type="button" title="切换深浅色主题" aria-label="切换主题">
+          <svg id="themeIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+        </button>
+        <button id="globalSettingsBtn" class="icon-btn" type="button" title="全局设置" aria-label="全局设置">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="summary-grid" aria-label="全局概览">
+      <div class="stat-card">
+        <div class="stat-label">在线节点</div>
+        <div id="sumOnline" class="stat-value tabular">- / -</div>
+        <div id="sumOnlineSub" class="stat-sub">等待采样</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">实时总速率</div>
+        <div class="stat-value tabular rate-stack">
+          <span class="c-down" id="sumDown">↓ 0 B/s</span>
+          <span class="c-up" id="sumUp">↑ 0 B/s</span>
+        </div>
+        <div class="stat-sub">全部隧道合计</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Sidecar 总占用</div>
+        <div id="sumRSS" class="stat-value tabular">0 MB</div>
+        <div id="sumCPU" class="stat-sub tabular">CPU 0.0%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">面板 &amp; 系统</div>
+        <div id="sumPanel" class="stat-value tabular">0 MB</div>
+        <div id="sumSys" class="stat-sub tabular">可用 RAM -</div>
+      </div>
+    </section>
+
+    <section class="batch-bar">
+      <div class="batch-group">
+        <button id="startAllBtn" class="btn btn-emerald" type="button">全部启动</button>
+        <button id="restartAllBtn" class="btn btn-indigo" type="button">全部重启</button>
+        <button id="stopAllBtn" class="btn btn-rose" type="button">全部停止</button>
+      </div>
+      <div id="bootBadges" class="boot-badges"></div>
+    </section>
+
+    <section id="nodesGrid" class="nodes-grid" aria-label="节点列表">
+      <div class="empty-state">正在扫描 /data/adb/box_bll/tsubasa/ ...</div>
+    </section>
+
+    <footer class="footer">
+      <div>仅监听本机回环 <code>127.0.0.1</code> · CSRF &amp; Host 保护已开启 · 零外部依赖</div>
+    </footer>
+  </main>
+
+  <!-- Drawer backdrop -->
+  <div id="backdrop" class="backdrop hidden"></div>
+
+  <!-- Node Settings Drawer -->
+  <aside id="settingsDrawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="drawer-head">
+      <div>
+        <div id="settingsTitle" class="drawer-title">节点设置</div>
+        <div id="settingsMeta" class="drawer-sub"></div>
+      </div>
+      <button class="icon-btn" type="button" data-close="settingsDrawer" aria-label="关闭">✕</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab active" type="button" data-tab="transport">传输伪装</button>
+      <button class="tab" type="button" data-tab="perf">性能多路</button>
+      <button class="tab" type="button" data-tab="fec">FEC / 拥塞</button>
+      <button class="tab" type="button" data-tab="ports">端口与连接</button>
+    </div>
+    <form id="settingsForm" class="drawer-body" autocomplete="off">
+      <div id="settingsError" class="alert alert-error hidden"></div>
+      <div id="settingsHint" class="alert alert-info hidden"></div>
+
+      <!-- Tab: Transport & Look -->
+      <div class="tab-pane active" data-pane="transport">
+        <div class="field">
+          <label for="f_transport">传输模式 <code>transport</code> <span class="badge-hot">⚡ 热生效</span></label>
+          <select id="f_transport">
+            <option value="udp">udp — 纯 UDP（低开销）</option>
+            <option value="faketcp-auto">faketcp-auto — UDP + Fake-TCP 自动切换</option>
+            <option value="faketcp">faketcp — 纯 Fake-TCP（绕过 UDP 443 QoS）</option>
+          </select>
+          <small class="help">faketcp 与 faketcp-auto 依赖 root:net_admin（CAP_NET_RAW）。</small>
+        </div>
+
+        <div class="field">
+          <label for="f_look">协议伪装 <code>look</code> <span class="badge-hot">⚡ 热生效</span></label>
+          <select id="f_look">
+            <option value="none">none — 关闭伪装</option>
+            <option value="quic">quic — HTTP/3 QUIC 握手伪装（udp / faketcp-auto）</option>
+            <option value="tls">tls — Chrome TLS ClientHello 伪装（faketcp）</option>
+          </select>
+          <small class="help" id="lookHelp">与 transport 自动联动；启用 look 时必须关闭 obfs 混淆。</small>
+        </div>
+
+        <div class="field">
+          <label for="f_look_name">伪装域名 <code>look-name</code> <span class="badge-hot">⚡ 热生效</span></label>
+          <input id="f_look_name" type="text" placeholder="留空 = 自动轮换 16 个浏览器 HTTP/3 站点">
+          <small class="help">多个域名用英文逗号分隔；留空推荐，可自动避开被干扰站点。</small>
+          <div id="lookCutWrap" class="help hidden"></div>
+        </div>
+
+        <div class="field">
+          <label for="f_server_ports">服务端端口白名单 <code>server-ports</code> <span class="badge-hot">⚡ 热生效</span></label>
+          <input id="f_server_ports" type="text" placeholder="如 443, 8443（留空则不限制）">
+        </div>
+
+        <div class="field-row switch-row">
+          <div>
+            <div class="field-title">旧版字节混淆 <code>[obfs].enabled</code> <span class="badge-hot">⚡ 热生效</span></div>
+            <small class="help">与 look 伪装互斥；开启后自动将 look 置为 none。</small>
+          </div>
+          <label class="switch">
+            <input id="f_obfs_enabled" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="field" id="obfsPrefixWrap">
+          <label for="f_obfs_prefix">混淆前缀 <code>[obfs].prefix</code></label>
+          <input id="f_obfs_prefix" type="text" placeholder="留空由协议自动选择">
+        </div>
+
+        <div class="field-row switch-row">
+          <div>
+            <div class="field-title">断流重建会话 <code>renew-flows</code> <span class="badge-hot">⚡ 热生效</span></div>
+            <small class="help">使用伪装时，被中间设备重置连接后立即重开新会话。</small>
+          </div>
+          <label class="switch">
+            <input id="f_renew_flows" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Tab: Performance & Multipath -->
+      <div class="tab-pane" data-pane="perf">
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="f_paths">多路路径数 <code>paths</code> <span class="badge-hot">⚡ 热生效</span></label>
+            <input id="f_paths" type="number" min="1" max="16" step="1">
+            <small class="help">1~16 条独立源端口路径</small>
+          </div>
+          <div class="field">
+            <label for="f_max_rate">上行限速 <code>max-rate</code> <span class="badge-hot">⚡ 热生效</span></label>
+            <input id="f_max_rate" type="text" placeholder="如 50M / 100M / 200M">
+          </div>
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="f_keepalive">保活间隔 <code>keepalive</code> <span class="badge-hot">⚡ 热生效</span></label>
+            <input id="f_keepalive" type="text" placeholder="如 15s">
+          </div>
+          <div class="field">
+            <label for="f_mtu">线缆 MTU <code>mtu</code> <span class="badge-hot">⚡ 热生效</span></label>
+            <input id="f_mtu" type="number" min="576" max="65535" step="1">
+          </div>
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="f_window">窗口策略 <code>window</code> <span class="badge-hot">⚡ 热生效</span></label>
+            <input id="f_window" type="text" placeholder="auto">
+          </div>
+          <div class="field">
+            <label for="f_policy">发包策略 <code>policy</code> <span class="badge-hot">⚡ 热生效</span></label>
+            <input id="f_policy" type="text" placeholder="auto">
+          </div>
+        </div>
+
+        <div class="field-row switch-row">
+          <div>
+            <div class="field-title">乱序重排 <code>reorder</code> <span class="badge-hot">⚡ 热生效</span></div>
+            <small class="help">多路/高抖动链路强烈建议开启。</small>
+          </div>
+          <label class="switch">
+            <input id="f_reorder" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="f_reorder_hold">重排等待 <code>reorder-hold</code></label>
+            <input id="f_reorder_hold" type="text" placeholder="默认（如 40ms）">
+          </div>
+          <div class="field">
+            <label for="f_reorder_depth">重排深度 <code>reorder-depth</code></label>
+            <input id="f_reorder_depth" type="number" min="0" max="65536" step="1">
+          </div>
+        </div>
+
+        <div class="field-row switch-row">
+          <div>
+            <div class="field-title">丢包窗探测 <code>calibrate</code> <span class="badge-hot">⚡ 热生效</span></div>
+            <small class="help">自动探测并绕过线路 drop window。</small>
+          </div>
+          <label class="switch">
+            <input id="f_calibrate" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="field-row switch-row">
+          <div>
+            <div class="field-title">路径 MTU 探测 <code>pmtu</code> <span class="badge-hot">⚡ 热生效</span></div>
+          </div>
+          <label class="switch">
+            <input id="f_pmtu" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="field-row switch-row">
+          <div>
+            <div class="field-title">TCP 流多路复用 <code>[streams].tcp</code> <span class="badge-hot">⚡ 热生效</span></div>
+            <small class="help">代理 TCP 直接以流发送，由出口建连。</small>
+          </div>
+          <label class="switch">
+            <input id="f_streams_tcp" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="field-row switch-row">
+          <div>
+            <div class="field-title">UDP 流转发 <code>[streams].udp</code> <span class="badge-hot">⚡ 热生效</span></div>
+            <small class="help">SOCKS5 UDP 走流通道（留空/关闭按包转发）。</small>
+          </div>
+          <label class="switch">
+            <input id="f_streams_udp" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="f_hop">端口跳跃间隔 <code>hop</code></label>
+            <input id="f_hop" type="text" placeholder="留空关闭">
+          </div>
+          <div class="field">
+            <label for="f_report">评分报告间隔 <code>report</code></label>
+            <input id="f_report" type="text" placeholder="留空关闭（如 1h）">
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: FEC & CC -->
+      <div class="tab-pane" data-pane="fec">
+        <div class="alert alert-warn">
+          <strong>⚠️ 双端对称提示：</strong> <code>[fec]</code> 与 <code>[cc]</code> 必须与服务端配置保持一致；单边开关会导致丢包恢复异常或握手不匹配。
+        </div>
+
+        <div class="field-row switch-row">
+          <div>
+            <div class="field-title">前向纠错 <code>[fec].enabled</code> <span class="badge-hot">⚡ 热生效</span></div>
+            <small class="help">在不重传的情况下修复丢包，建议保持开启。</small>
+          </div>
+          <label class="switch">
+            <input id="f_fec_enabled" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="f_fec_gen">FEC 分组大小 <code>fec.gen</code></label>
+            <input id="f_fec_gen" type="number" min="1" max="255" step="1">
+          </div>
+          <div class="field">
+            <label for="f_fec_min">最小冗余包 <code>fec.min</code></label>
+            <input id="f_fec_min" type="number" min="0" max="64" step="1">
+          </div>
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="f_fec_target">残余丢包预算 <code>fec.target</code></label>
+            <input id="f_fec_target" type="number" min="0" max="1" step="0.0001" placeholder="0 = 默认">
+          </div>
+          <div class="field-row switch-row compact-switch">
+            <div>
+              <div class="field-title">HARQ 重传修补 <code>fec.harq</code></div>
+            </div>
+            <label class="switch">
+              <input id="f_fec_harq" type="checkbox">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-row switch-row">
+          <div>
+            <div class="field-title">拥塞控制 <code>[cc].enabled</code> <span class="badge-hot">⚡ 热生效</span></div>
+            <small class="help">实验性按测量带宽定速发包，服务端也需同步开启。</small>
+          </div>
+          <label class="switch">
+            <input id="f_cc_enabled" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="f_autotune">自动调优周期 <code>autotune</code></label>
+          <input id="f_autotune" type="text" placeholder="留空关闭（仅 obfs 模式下有效）">
+        </div>
+      </div>
+
+      <!-- Tab: Endpoint & Ports -->
+      <div class="tab-pane" data-pane="ports">
+        <div class="field">
+          <label for="f_exits">出口列表 <code>exits</code>（每行一条 <code>名称=主机:端口</code>） <span class="badge-hot">⚡ 热生效</span></label>
+          <textarea id="f_exits" rows="3" placeholder="node1=198.51.100.10:15300"></textarea>
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="f_socks_listen">SOCKS5 监听 <code>socks-listen</code> <span class="badge-restart">🔄 需重启</span></label>
+            <input id="f_socks_listen" type="text" placeholder="127.0.0.1:10811">
+          </div>
+          <div class="field">
+            <label for="f_control">状态端口 <code>control</code> <span class="badge-restart">🔄 需重启</span></label>
+            <input id="f_control" type="text" placeholder="127.0.0.1:19311">
+          </div>
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="f_tun_addr">虚拟内网地址 <code>tun-addr</code> <span class="badge-restart">🔄 需重启</span></label>
+            <input id="f_tun_addr" type="text" placeholder="10.9.0.2/24">
+          </div>
+          <div class="field">
+            <label for="f_apps_smart_dns">代理 DNS <code>apps.smart-dns</code> <span class="badge-hot">⚡ 热生效</span></label>
+            <input id="f_apps_smart_dns" type="text" placeholder="1.1.1.1">
+          </div>
+        </div>
+
+        <div class="field-grid-2">
+          <div class="field">
+            <label for="f_conn_window">下行流缓冲 <code>conn-window</code> <span class="badge-restart">🔄 需重启</span></label>
+            <input id="f_conn_window" type="text" placeholder="留空按内存自动计算">
+          </div>
+          <div class="field">
+            <label for="f_metrics">Metrics 地址 <code>metrics</code></label>
+            <input id="f_metrics" type="text" placeholder="留空关闭（如 127.0.0.1:9300）">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="f_password">更新连接密钥 <code>password</code>（只写，留空保持原密钥不变）</label>
+          <input id="f_password" type="password" placeholder="已加密保存，留空则保留原 PSK" autocomplete="new-password">
+        </div>
+
+        <div class="field-row switch-row">
+          <div>
+            <div class="field-title">详细日志 <code>verbose</code> <span class="badge-hot">⚡ 热生效</span></div>
+          </div>
+          <label class="switch">
+            <input id="f_verbose" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </form>
+
+    <div class="drawer-foot">
+      <button id="saveOnlyBtn" class="btn btn-ghost" type="button">仅保存</button>
+      <button id="saveRestartBtn" class="btn btn-indigo" type="button">保存并重启</button>
+      <button id="saveHotBtn" class="btn btn-emerald" type="button">保存并热生效</button>
+    </div>
+  </aside>
+
+  <!-- Flows Drawer -->
+  <aside id="flowsDrawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="flowsTitle">
+    <div class="drawer-head">
+      <div>
+        <div id="flowsTitle" class="drawer-title">活跃连接流</div>
+        <div id="flowsMeta" class="drawer-sub"></div>
+      </div>
+      <div class="head-actions">
+        <button id="flowsRefreshBtn" class="chip-btn" type="button">刷新</button>
+        <button class="icon-btn" type="button" data-close="flowsDrawer" aria-label="关闭">✕</button>
+      </div>
+    </div>
+    <div class="drawer-toolbar">
+      <input id="flowsFilter" type="search" placeholder="筛选域名、地址、协议或规则...">
+    </div>
+    <div id="flowsBody" class="drawer-body"></div>
+  </aside>
+
+  <!-- Logs Drawer -->
+  <aside id="logsDrawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="logsTitle">
+    <div class="drawer-head">
+      <div>
+        <div id="logsTitle" class="drawer-title">实时日志</div>
+        <div id="logsMeta" class="drawer-sub"></div>
+      </div>
+      <div class="head-actions">
+        <button id="logsCopyBtn" class="chip-btn" type="button">复制</button>
+        <button class="icon-btn" type="button" data-close="logsDrawer" aria-label="关闭">✕</button>
+      </div>
+    </div>
+    <div class="drawer-toolbar toolbar-row">
+      <label class="inline-check">
+        <input id="logsAutoChk" type="checkbox" checked> 自动刷新
+      </label>
+      <select id="logsLinesSel" class="mini-select">
+        <option value="80">80 行</option>
+        <option value="150" selected>150 行</option>
+        <option value="300">300 行</option>
+      </select>
+      <button id="logsRefreshBtn" class="chip-btn" type="button">立即刷新</button>
+    </div>
+    <pre id="logsBody" class="logs-box">加载中...</pre>
+  </aside>
+
+  <!-- Global Settings Modal -->
+  <aside id="globalDrawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="globalTitle">
+    <div class="drawer-head">
+      <div>
+        <div id="globalTitle" class="drawer-title">全局设置</div>
+        <div class="drawer-sub">sidecar.env · webui.env · 开机自启</div>
+      </div>
+      <button class="icon-btn" type="button" data-close="globalDrawer" aria-label="关闭">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div id="globalError" class="alert alert-error hidden"></div>
+      <div class="field">
+        <label for="g_mem_limit">Sidecar 内存上限 <code>GOMEMLIMIT</code></label>
+        <div class="preset-pills" id="memPresets">
+          <button type="button" class="pill-btn" data-val="64MiB">64MiB</button>
+          <button type="button" class="pill-btn" data-val="96MiB">96MiB</button>
+          <button type="button" class="pill-btn" data-val="128MiB">128MiB</button>
+          <button type="button" class="pill-btn" data-val="192MiB">192MiB</button>
+          <button type="button" class="pill-btn" data-val="256MiB">256MiB</button>
+        </div>
+        <input id="g_mem_limit" type="text" placeholder="96MiB">
+        <small class="help">修改后需重启节点生效，写入 <code>sidecar.env</code>。</small>
+      </div>
+
+      <div class="field-row switch-row">
+        <div>
+          <div class="field-title">开机自启 Sidecar 客户端</div>
+          <small class="help">写入 <code>webui.env</code> 的 <code>AUTOSTART_SIDECAR</code>。</small>
+        </div>
+        <label class="switch">
+          <input id="g_auto_sidecar" type="checkbox">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="field-row switch-row">
+        <div>
+          <div class="field-title">开机自启 WebUI 面板</div>
+          <small class="help">写入 <code>webui.env</code> 的 <code>AUTOSTART_WEBUI</code>。</small>
+        </div>
+        <label class="switch">
+          <input id="g_auto_webui" type="checkbox">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="info-card">
+        <div class="info-row"><span>启动脚本</span><code id="g_boot_path">-</code></div>
+        <div class="info-row"><span>脚本状态</span><span id="g_boot_state">-</span></div>
+        <div class="info-row"><span>面板监听</span><code id="g_listen">-</code></div>
+        <div class="info-row"><span>面板内存上限</span><code id="g_webui_mem">-</code></div>
+      </div>
+
+      <div class="alert alert-info">
+        <strong>📱 添加到手机桌面：</strong> 在手机浏览器访问 <code>http://127.0.0.1:19300</code>，点击菜单「添加到主屏幕」即可像原生 App 一样一键打开控制面板。
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <button id="panelLogsBtn" class="btn btn-ghost" type="button">查看面板日志</button>
+      <button id="saveGlobalBtn" class="btn btn-emerald" type="button">保存全局设置</button>
+    </div>
+  </aside>
+
+  <div id="toastWrap" class="toast-wrap" aria-live="polite"></div>
+
+  <script src="/assets/app.js?v=1.0.1"></script>
+</body>
+</html>

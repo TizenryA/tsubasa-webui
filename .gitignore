@@ -1,0 +1,7 @@
+dist/
+*.zip
+*.bak*
+*.env
+*.toml
+tsubasa-webui
+tsubasa-webui-*
